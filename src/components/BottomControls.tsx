@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { capture } from '../analytics/posthog';
 
 
 interface BottomControlsProps {
@@ -95,7 +96,10 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
                     {viewMode === '3d' && availableYears.length > 0 && (
                         <select
                             value={selectedYear || ''}
-                            onChange={(e) => setSelectedYear(Number(e.target.value))}
+                            onChange={(e) => {
+                                capture('year_selected', { year: Number(e.target.value) });
+                                setSelectedYear(Number(e.target.value));
+                            }}
                             className="select select-sm select-bordered bg-white text-[#374151] font-medium border-[#E5E7EB] focus:outline-none"
                             style={{ borderRadius: '8px', minHeight: '32px', height: '32px', fontSize: '0.8rem' }}
                         >
@@ -131,7 +135,10 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
                                         <input
                                             type="checkbox"
                                             checked={userPhysicsEnabled}
-                                            onChange={(e) => setUserPhysicsEnabled(e.target.checked)}
+                                            onChange={(e) => {
+                                                capture('setting_toggled', { setting: 'physics', enabled: e.target.checked });
+                                                setUserPhysicsEnabled(e.target.checked);
+                                            }}
                                             className="toggle toggle-sm"
                                             style={{ '--tbc': backgroundColor } as any}
                                         />
@@ -142,7 +149,10 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
                                         <input
                                             type="checkbox"
                                             checked={useFeetAndInches}
-                                            onChange={(e) => setUseFeetAndInches(e.target.checked)}
+                                            onChange={(e) => {
+                                                capture('setting_toggled', { setting: 'feet_and_inches', enabled: e.target.checked });
+                                                setUseFeetAndInches(e.target.checked);
+                                            }}
                                             className="toggle toggle-sm"
                                             style={{ '--tbc': backgroundColor } as any}
                                         />
@@ -153,14 +163,20 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
                                         <input
                                             type="checkbox"
                                             checked={excludeAudiobooks}
-                                            onChange={(e) => setExcludeAudiobooks(e.target.checked)}
+                                            onChange={(e) => {
+                                                capture('setting_toggled', { setting: 'exclude_audiobooks', enabled: e.target.checked });
+                                                setExcludeAudiobooks(e.target.checked);
+                                            }}
                                             className="toggle toggle-sm"
                                             style={{ '--tbc': backgroundColor } as any}
                                         />
                                     </div>
                                     <div className="h-px bg-gray-100" />
                                     <button 
-                                        onClick={() => window.dispatchEvent(new CustomEvent('EXPLODE_TOWER'))} 
+                                        onClick={() => {
+                                            capture('tower_exploded');
+                                            window.dispatchEvent(new CustomEvent('EXPLODE_TOWER'));
+                                        }}
                                         className="btn btn-sm btn-ghost text-red-500 hover:bg-red-50"
                                         style={{ fontSize: '0.7rem' }}
                                     >
@@ -182,7 +198,10 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
                     {['#E1AD01', '#4F46E5', '#f788a5', '#094229'].map(color => (
                         <button
                             key={color}
-                            onClick={() => setBackgroundColor(color)}
+                            onClick={() => {
+                                capture('background_color_changed', { color });
+                                setBackgroundColor(color);
+                            }}
                             className="w-6 h-6 rounded-full cursor-pointer p-0 shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] transition-all duration-150 ease-in-out border-none"
                             style={{
                                 background: color,

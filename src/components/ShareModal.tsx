@@ -16,6 +16,7 @@ import {
   IconX,
   IconSquarePlus
 } from '@tabler/icons-react';
+import { capture } from '../analytics/posthog';
 
 interface ShareModalProps {
   id: string;
@@ -60,6 +61,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   ];
 
   const handleInstagramAction = (type: 'post' | 'story') => {
+    capture('share_target_selected', { target: `instagram_${type}` });
     onDownload();
     onCopy();
 
@@ -113,6 +115,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             <btn.component
               key={index}
               {...btn.props}
+              beforeOnClick={() => {
+                capture('share_target_selected', { target: btn.label });
+              }}
               className="flex flex-col items-center gap-2 group transition-all"
             >
               <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-600 transition-all group-hover:bg-gray-800 group-hover:text-white shadow-sm group-hover:border-transparent group-hover:scale-105">
@@ -124,7 +129,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
           {/* Copy Link */}
           <button
-            onClick={onCopy}
+            onClick={() => {
+              capture('share_target_selected', { target: 'copy_link' });
+              onCopy();
+            }}
             className="flex flex-col items-center gap-2 group transition-all"
           >
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-600 transition-all group-hover:bg-gray-800 group-hover:text-white shadow-sm group-hover:border-transparent group-hover:scale-105">
@@ -135,7 +143,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
           {/* Download */}
           <button
-            onClick={onDownload}
+            onClick={() => {
+              capture('share_target_selected', { target: 'save_image' });
+              onDownload();
+            }}
             className="flex flex-col items-center gap-2 group transition-all"
           >
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 transition-all group-hover:bg-indigo-600 group-hover:text-white shadow-sm group-hover:shadow-indigo-200 group-hover:scale-105">

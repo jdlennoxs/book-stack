@@ -15,6 +15,7 @@ import { TopOverlay } from './components/TopOverlay'
 import { BottomControls } from './components/BottomControls'
 import { CameraManager, CameraManagerHandle } from './components/CameraManager'
 import { ShareModal } from './components/ShareModal'
+import { capture, log } from './analytics/posthog'
 
 const BookGallery = lazy(() => import('./components/BookGallery').then(m => ({ default: m.BookGallery })));
 const YearlyBookPiles = lazy(() => import('./components/YearlyBookPiles').then(m => ({ default: m.YearlyBookPiles })));
@@ -75,9 +76,21 @@ function App() {
 
   const handleBookClick = useCallback((bookData: BookData) => {
     if (!username) return;
+    const isPinning = pinnedBook !== bookData;
+    capture(isPinning ? 'book_pinned' : 'book_unpinned', {
+      book_title: bookData.book.title,
+      book_id: bookData.book.id ?? null,
+    });
     setPinnedBook((prev) => (prev === bookData ? null : bookData));
     setHoveredBook(null);
-  }, [username]);
+  }, [username, pinnedBook]);
+
+  const handleUsernameSubmit = useCallback((name: string) => {
+    // Count lookups without sending the username itself (mirrors
+    // astro-lane, which never sends the search text to PostHog).
+    capture('username_lookup_submitted', { has_username: name.trim().length > 0 });
+    setUsername(name);
+  }, []);
 
   // Fetch dynamic data if username changed
   useEffect(() => {
@@ -102,6 +115,8 @@ function App() {
       fetchUserBooks(fetchName)
         .then(data => {
           setDynamicBooksData(data);
+          capture('books_loaded', { book_count: data?.user_books?.length ?? 0 });
+          log('info', 'books loaded', { book_count: data?.user_books?.length ?? 0 });
           const url = new URL(window.location.href);
           url.searchParams.set('username', username);
           window.history.pushState({}, '', url);
@@ -109,6 +124,8 @@ function App() {
         })
         .catch(err => {
           console.error('Error fetching dynamic books:', err);
+          capture('books_load_failed');
+          log('error', 'books load failed', { error_name: err?.name });
           setError(err.message);
           setIsLoading(false);
         });
@@ -329,6 +346,7 @@ function App() {
   }, [allBooksLoaded, viewMode, totalPhysicsHeight, viewAngle]);
 
   const handleCenterCamera = (angle: 'flat' | 'isometric') => {
+    capture('view_angle_changed', { view_angle: angle });
     setViewAngle(angle);
     if (cameraManagerRef.current) {
       setTimeout(() => {
@@ -339,6 +357,10 @@ function App() {
 
   const handleNativeShare = async () => {
     if (!cameraManagerRef.current || isSharing) return;
+    capture('share_clicked', {
+      year: selectedYear ?? 'all',
+      height_m: Number(totalHeightMeters.toFixed(2)),
+    });
 
     try {
       setIsSharing(true);
@@ -376,6 +398,7 @@ function App() {
             text: `I read ${totalHeightMeters.toFixed(2)}m of books this year!`,
             url: window.location.href,
           });
+          capture('share_completed', { method: 'native' });
           setIsSharing(false);
           return;
         } catch (shareErr: any) {
@@ -384,6 +407,9 @@ function App() {
             return;
           }
           console.warn('Native file share failed:', shareErr);
+          log('warn', 'native file share failed, falling back to share modal', {
+            error_name: shareErr?.name,
+          });
         }
       }
 
@@ -391,11 +417,15 @@ function App() {
       setLastBlob(blob);
       const modal = document.getElementById('share_modal') as HTMLDialogElement;
       if (modal) {
+        capture('share_modal_opened');
         modal.showModal();
       }
 
     } catch (err) {
       console.error('Error sharing:', err);
+      log('error', 'share image generation failed', {
+        error_name: err instanceof Error ? err.name : typeof err,
+      });
     } finally {
       setIsSharing(false);
     }
@@ -470,7 +500,7 @@ function App() {
         onCenterCamera={handleCenterCamera}
         showPerson={showPerson}
         setShowPerson={setShowPerson}
-        onUsernameSubmit={setUsername}
+        onUsernameSubmit={handleUsernameSubmit}
         viewAngle={viewAngle}
         useFeetAndInches={useFeetAndInches}
         setUseFeetAndInches={setUseFeetAndInches}

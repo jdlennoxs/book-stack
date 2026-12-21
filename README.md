@@ -49,6 +49,39 @@ deployment; `bookstack.jdlennoxs.com` is the one linked from
   variable in production (never committed). Locally it lives in
   `.dev.vars`, which is gitignored. If unset, the function sends an
   empty `Authorization` header.
+- **Analytics** — PostHog, same EU project as astro-lane (406070).
+  See the next section.
+
+### Analytics (PostHog)
+
+Ported from astro-lane's setup (`src/analytics/posthog.ts`): the
+async snippet is loaded (no `posthog-js` bundle) and initialised
+with exception autocapture and `posthog.logger` logs under the
+service name `book-stack-web`, plus the usual `$pageview`
+autocapture. It is skipped entirely on `localhost`, so local dev
+never pollutes the production project.
+
+Configuration is by environment variable (see `.env.example`):
+
+- `VITE_POSTHOG_PROJECT_TOKEN` — the project's `phc_` token, the
+  same value as astro-lane's `PUBLIC_POSTHOG_PROJECT_TOKEN`. Set it
+  in Cloudflare Pages (Settings → Environment Variables →
+  **Production**) for production; the token is publishable, so it
+  ships in the built JS by design.
+- `VITE_POSTHOG_HOST` — optional, defaults to
+  `https://eu.i.posthog.com`.
+
+If the token is missing on a production (main-branch) Cloudflare
+build, the build **fails loudly** (`vite.config.ts` guard) rather
+than silently deploying an app that captures nothing — the same
+lesson astro-lane learned the hard way. Preview and local builds
+stay permissive, and a missing token at runtime logs a console
+error.
+
+Events captured: `book_pinned` / `book_unpinned` (with book title
+and id), `share_clicked` (year and stack height), and
+`username_lookup_submitted` — the submitted username itself is
+never sent.
 
 ### Deploying
 
