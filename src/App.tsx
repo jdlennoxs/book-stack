@@ -419,6 +419,12 @@ function App() {
 
   const isSceneLoading = (viewMode === '3d' && (!allBooksLoaded || (!hasDroppedOnce.current && !physicsStarted))) || isLoading;
 
+  // The hover tooltip must be click-through (see wrapper below): if any
+  // element in its subtree intercepts the pointer, the canvas book loses
+  // hover, the card unmounts, the book is re-hovered, and it flickers.
+  // Only a pinned card (with its close button) should capture events.
+  const isPinnedCardShown = !!pinnedBook && (!hoveredBook || hoveredBook.book.title === pinnedBook.book.title);
+
   return (
     <div style={{ width: '100%', height: '100%', background: backgroundColor, position: 'relative', overflow: 'hidden', color: '#000' }}>
       <LoadingOverlay isLoading={isSceneLoading} />
@@ -633,6 +639,7 @@ function App() {
           right: window.innerWidth < 768 ? '50%' : '24px',
           transform: window.innerWidth < 768 ? 'translateX(50%)' : 'none',
           zIndex: 1000,
+          pointerEvents: isPinnedCardShown ? 'auto' : 'none',
           width: window.innerWidth < 768 ? '92%' : 'auto',
           maxWidth: window.innerWidth < 768 ? '400px' : 'none'
         }}>
@@ -640,7 +647,7 @@ function App() {
             <ModernBookCard
               bookData={(hoveredBook || pinnedBook)!}
               isTooltip={true}
-              isPinned={!!pinnedBook && (!hoveredBook || hoveredBook.book.title === pinnedBook.book.title)}
+              isPinned={isPinnedCardShown}
               onClose={() => setPinnedBook(null)}
             />
           </Suspense>
